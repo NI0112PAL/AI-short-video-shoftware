@@ -40,6 +40,7 @@ export default function GeneratePage() {
   const [activeTab, setActiveTab] = useState<"director" | "templates" | "bulk" | "wizard">("director");
   const [isLoading, setIsLoading] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [voices, setVoices] = useState<Voice[]>([]);
 
   // Director State
@@ -136,35 +137,39 @@ export default function GeneratePage() {
     if (!directorPrompt.trim()) return;
     try {
       setIsLoading(true);
+      setErrorMsg(null);
       setFeedbackMsg("Director is orchestrating script, camera motion, and scenes...");
       const res = await runDirector(directorPrompt, directorDuration, directorLanguage, {
         narrator_voice: directorVoice,
         use_ollama: directorUseOllama,
       });
-      setFeedbackMsg(`Project "${res.project.title}" created with ${res.scenes.length} scenes! Redirecting...`);
+      setFeedbackMsg(`Project "${res.project.title}" created with ${res.scenes.length} scenes! Opening editor...`);
+      setIsLoading(false);
       setTimeout(() => {
         router.push(`/editor?id=${res.project.id}`);
-      }, 700);
+      }, 450);
     } catch (err) {
-      alert("Director error: " + err);
-      setIsLoading(false);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
       setFeedbackMsg(null);
+      setIsLoading(false);
     }
   };
 
   const handleInstantiateTemplate = async (templateId: string) => {
     try {
       setIsLoading(true);
+      setErrorMsg(null);
       setFeedbackMsg("Instantiating production template...");
       const res = await instantiateTemplate(templateId);
       setFeedbackMsg(`Template "${res.project.title}" ready! Opening editor...`);
+      setIsLoading(false);
       setTimeout(() => {
         router.push(`/editor?id=${res.project.id}`);
-      }, 700);
+      }, 450);
     } catch (err) {
-      alert("Template error: " + err);
-      setIsLoading(false);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
       setFeedbackMsg(null);
+      setIsLoading(false);
     }
   };
 
@@ -175,6 +180,7 @@ export default function GeneratePage() {
 
     try {
       setIsLoading(true);
+      setErrorMsg(null);
       const res = await submitBulkGeneration({
         prompts: lines,
         duration: bulkDuration,
@@ -186,9 +192,9 @@ export default function GeneratePage() {
       });
       setBulkBatchId(res.batch_id);
       setBulkStatus(res);
-      setFeedbackMsg(`Batch #${res.batch_id} started: ${res.total_items} videos queued (1 active CPU render at a time).`);
+      setFeedbackMsg(res.message || `Batch #${res.batch_id} started: ${res.total_items} videos queued.`);
     } catch (err) {
-      alert("Bulk error: " + err);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setIsLoading(false);
     }
@@ -196,39 +202,43 @@ export default function GeneratePage() {
 
   const handleCancelBatch = async (batchId: string) => {
     try {
+      setErrorMsg(null);
       await cancelBulkBatch(batchId);
       const updated = await fetchBulkStatus(batchId);
       setBulkStatus(updated);
       setFeedbackMsg(`Batch #${batchId} cancelled.`);
     } catch (err) {
-      alert("Cancel failed: " + err);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
     }
   };
 
   const handleRetryBatch = async (batchId: string) => {
     try {
+      setErrorMsg(null);
       const updated = await retryBulkBatch(batchId);
       setBulkBatchId(batchId);
       setBulkStatus(updated);
       setFeedbackMsg(`Retrying failed/cancelled items in batch #${batchId}.`);
     } catch (err) {
-      alert("Retry failed: " + err);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
     }
   };
 
   const handleWizardSubmit = async (formData: any) => {
     try {
       setIsLoading(true);
+      setErrorMsg(null);
       setFeedbackMsg("Generating structured script and storyboard...");
       const res = await generateProjectWizard(formData);
-      setFeedbackMsg(`Project created! Redirecting to studio editor...`);
+      setFeedbackMsg(`Project created! Opening studio editor...`);
+      setIsLoading(false);
       setTimeout(() => {
         router.push(`/editor?id=${res.project.id}`);
-      }, 700);
+      }, 450);
     } catch (err) {
-      alert("Wizard error: " + err);
-      setIsLoading(false);
+      setErrorMsg(err instanceof Error ? err.message : String(err));
       setFeedbackMsg(null);
+      setIsLoading(false);
     }
   };
 
@@ -294,9 +304,22 @@ export default function GeneratePage() {
 
         {/* Feedback Message Toast */}
         {feedbackMsg && (
-          <div className="p-4 rounded-xl bg-accent-purple/10 border border-accent-purple/30 flex items-center gap-3 text-accent-purple text-xs font-medium">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="p-4 rounded-xl bg-accent-purple/10 border border-accent-purple/30 flex items-center gap-3 text-purple-200 text-xs font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-accent-purple" />
             <span>{feedbackMsg}</span>
+          </div>
+        )}
+
+        {/* Inline Error Toast */}
+        {errorMsg && (
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3 text-red-200 text-xs font-medium">
+            <div className="flex items-center gap-2.5">
+              <XCircle className="w-4 h-4 shrink-0 text-red-400" />
+              <span>{errorMsg}</span>
+            </div>
+            <button onClick={() => setErrorMsg(null)} className="text-red-300 hover:text-white text-[11px] underline">
+              Dismiss
+            </button>
           </div>
         )}
 

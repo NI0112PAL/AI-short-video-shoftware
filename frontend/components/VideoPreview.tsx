@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Scene } from "@/lib/types";
-import { getProjectOutputUrl, getProjectSubtitlesUrl, getMediaFileUrl } from "@/lib/api";
+import { getProjectOutputUrl, getProjectSubtitlesUrl, getMediaFileUrl, downloadClientSrt } from "@/lib/api";
 import {
   Play,
   Pause,
@@ -333,9 +333,20 @@ export default function VideoPreview({
                 </a>
               </>
             ) : (
-              <span className="text-[10px] text-studio-400 bg-studio-900/90 px-2 py-1 rounded-md border border-studio-800">
-                Live Preview
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => downloadClientSrt(`project_${projectId}`, scenes)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-studio-200 hover:text-white text-[11px] font-medium transition-all border border-studio-700"
+                  title="Download SRT Subtitles"
+                >
+                  <FileText className="w-3 h-3" />
+                  <span>SRT</span>
+                </button>
+                <span className="text-[10px] text-studio-400 bg-studio-900/90 px-2 py-1 rounded-md border border-studio-800">
+                  Live Preview
+                </span>
+              </div>
             )}
           </div>
         </div>

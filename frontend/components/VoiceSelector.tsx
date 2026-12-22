@@ -53,17 +53,22 @@ export default function VoiceSelector({
         rate: speechRate,
         pitch: speechPitch,
       });
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setIsPlayingPreview(false);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setIsPlayingPreview(false);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
+      if (blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.onended = () => {
+          setIsPlayingPreview(false);
+          URL.revokeObjectURL(url);
+        };
+        audio.onerror = () => {
+          setIsPlayingPreview(false);
+          URL.revokeObjectURL(url);
+        };
+        await audio.play();
+      } else {
+        // Browser speechSynthesis already played directly
+        setTimeout(() => setIsPlayingPreview(false), 1800);
+      }
     } catch (err) {
       alert("Voice preview error: " + err);
       setIsPlayingPreview(false);

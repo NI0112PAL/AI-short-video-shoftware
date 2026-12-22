@@ -140,17 +140,21 @@ export default function VoicesPage() {
         pitch: customPitch ?? pitch,
         volume: customVol ?? volume,
       });
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.onended = () => {
-        setPlayingId(null);
-        URL.revokeObjectURL(url);
-      };
-      audio.onerror = () => {
-        setPlayingId(null);
-        URL.revokeObjectURL(url);
-      };
-      await audio.play();
+      if (blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.onended = () => {
+          setPlayingId(null);
+          URL.revokeObjectURL(url);
+        };
+        audio.onerror = () => {
+          setPlayingId(null);
+          URL.revokeObjectURL(url);
+        };
+        await audio.play();
+      } else {
+        setTimeout(() => setPlayingId(null), 1800);
+      }
     } catch (err) {
       alert("Preview failed: " + err);
       setPlayingId(null);

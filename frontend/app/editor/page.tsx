@@ -51,6 +51,7 @@ function EditorContent() {
   const [selectedSceneIdx, setSelectedSceneIdx] = useState<number>(0);
   const [activeJob, setActiveJob] = useState<Job | null>(null);
   const [isRendering, setIsRendering] = useState(false);
+  const [renderNotice, setRenderNotice] = useState<string | null>(null);
 
   // Media Library Modal
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
@@ -247,11 +248,12 @@ function EditorContent() {
   const handleStartRender = async () => {
     if (!currentProject) return;
     try {
+      setRenderNotice(null);
       setIsRendering(true);
       const job = await triggerRender(currentProject.id);
       setActiveJob(job);
     } catch (err) {
-      alert("Render trigger failed: " + err);
+      setRenderNotice(err instanceof Error ? err.message : String(err));
       setIsRendering(false);
     }
   };
@@ -386,6 +388,18 @@ function EditorContent() {
                 projectId={currentProject?.id || ""}
                 onDismiss={() => setActiveJob(null)}
               />
+            )}
+
+            {renderNotice && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 flex items-start justify-between gap-2.5">
+                <p className="leading-relaxed">{renderNotice}</p>
+                <button
+                  onClick={() => setRenderNotice(null)}
+                  className="text-amber-300 hover:text-white shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             )}
 
             {/* Project Inspector & Global Styling Controls */}

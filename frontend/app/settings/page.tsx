@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import { EngineDiagnostics, SystemHealth } from "@/lib/types";
-import { fetchEngines, fetchHealth } from "@/lib/api";
+import { fetchEngines, fetchHealth, getCustomApiBase, setCustomApiBase } from "@/lib/api";
 import {
   Settings,
   Cpu,
@@ -23,15 +23,30 @@ export default function SettingsPage() {
   const [diagnostics, setDiagnostics] = useState<EngineDiagnostics | null>(null);
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [backendUrl, setBackendUrl] = useState("");
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadDiagnostics = () => {
+    setIsLoading(true);
     Promise.allSettled([fetchEngines(), fetchHealth()])
       .then(([engs, hlth]) => {
         if (engs.status === "fulfilled") setDiagnostics(engs.value);
         if (hlth.status === "fulfilled") setHealth(hlth.value);
       })
       .finally(() => setIsLoading(false));
+  };
+
+  useEffect(() => {
+    setBackendUrl(getCustomApiBase());
+    loadDiagnostics();
   }, []);
+
+  const handleSaveBackendUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCustomApiBase(backendUrl);
+    setSaveMsg(backendUrl.trim() ? "Saved! Reconnecting to backend..." : "Cleared — using default / Browser Studio Mode.");
+    loadDiagnostics();
+  };
 
   return (
     <>
@@ -42,6 +57,42 @@ export default function SettingsPage() {
 
       <main className="ml-64 flex-1">
         <div className="max-w-6xl mx-auto px-8 py-8 space-y-6">
+        {/* Backend Server Connection (For MP4 / FFmpeg Export on Vercel) */}
+        <form
+          onSubmit={handleSaveBackendUrl}
+          className="studio-glass rounded-2xl p-6 border border-white/[0.07] space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Server className="w-4 h-4 text-accent-cyan" />
+                Render Backend URL (Optional)
+              </h3>
+              <p className="text-[11px] text-studio-400 mt-0.5">
+                On Vercel, leave empty for Browser Studio Mode, or paste your live FastAPI/FFmpeg server URL (e.g. <code className="text-studio-200">https://your-backend.example.com/api</code>) for full MP4 export.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="url"
+              value={backendUrl}
+              onChange={(e) => setBackendUrl(e.target.value)}
+              placeholder="https://your-fastapi-backend.com/api (or http://localhost:8000/api)"
+              className="flex-1 min-w-[240px] bg-studio-950 border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white placeholder-studio-500 focus:outline-none focus:border-accent-purple"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg text-xs font-medium bg-white text-[#090a0f] hover:bg-studio-100 transition-colors"
+            >
+              Save & Reconnect
+            </button>
+          </div>
+          {saveMsg && (
+            <p className="text-[11px] text-emerald-400">{saveMsg}</p>
+          )}
+        </form>
+
         {/* Hardware Status Banner */}
         <div className="studio-glass rounded-2xl p-6 border border-studio-700/60 space-y-4">
           <div className="flex items-center justify-between">
