@@ -10,6 +10,7 @@ import VoiceSelector from "@/components/VoiceSelector";
 import RenderProgress from "@/components/RenderProgress";
 import { Project, Scene, Job, MediaItem, AudioTrackItem } from "@/lib/types";
 import { GRAPHICS_MODELS, getGraphicsModelById } from "@/lib/modelsCatalog";
+import { renderProjectInBrowser } from "@/lib/browserRenderer";
 import {
   fetchProjects,
   fetchProject,
@@ -53,6 +54,7 @@ function EditorContent() {
   const [activeJob, setActiveJob] = useState<Job | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const [renderNotice, setRenderNotice] = useState<string | null>(null);
+  const [browserVideoUrl, setBrowserVideoUrl] = useState<string>("");
 
   // Media Library Modal
   const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
@@ -274,14 +276,36 @@ function EditorContent() {
 
   const handleStartRender = async () => {
     if (!currentProject) return;
+    setRenderNotice(null);
+    setIsRendering(true);
+    setBrowserVideoUrl("");
     try {
-      setRenderNotice(null);
-      setIsRendering(true);
+      // Try FastAPI/FFmpeg backend first (produces H.264/AAC MP4 with audio!)
       const job = await triggerRender(currentProject.id);
       setActiveJob(job);
-    } catch (err) {
-      setRenderNotice(err instanceof Error ? err.message : String(err));
-      setIsRendering(false);
+    } catch {
+      // Automatic fallback: Render a REAL playable video right in the browser!
+      try {
+        setRenderNotice("Backend offline — rendering real playable video directly in your browser (WebM + captions + motion)...");
+        const res = await renderProjectInBrowser(currentProject, scenes, (pct, msg) => {
+          setActiveJob({
+            id: "browser_render",
+            project_id: currentProject.id,
+            job_type: "browser_render",
+            status: pct >= 100 ? "completed" : "running",
+            progress: pct,
+            message: msg,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        });
+        setBrowserVideoUrl(res.url);
+        setRenderNotice("Video ready! Play preview above or click Download Video (.webm). For H.264 MP4 + neural Hindi voice muxing, start the local backend.");
+      } catch (err) {
+        setRenderNotice(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsRendering(false);
+      }
     }
   };
 
@@ -353,11 +377,11 @@ function EditorContent() {
         }
       />
 
-      <main className="ml-64 flex flex-col flex-1 overflow-hidden">
-        {/* Main Editor Work Area: Left Scene List, Right Preview & Settings */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+      <main className="ml-64 flex flex-col flex-1">
+        {/* Main Editor Work Area: Left Scene List, Right Sticky Preview & Settings */}
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 items-start">
           {/* Left Column: Scene List & Cards (7 cols) */}
-          <div className="lg:col-span-7 p-6 overflow-y-auto space-y-4 border-r border-white/[0.06]">
+          <div className="lg:col-span-7 p-6 space-y-4 border-r border-white/[0.06]">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-studio-300">
                 Scenes Sequence ({scenes.length})
@@ -391,10 +415,43 @@ function EditorContent() {
             </div>
           </div>
 
-          {/* Right Column: Live Video Preview Player & Inspector Settings (5 cols) */}
-          <div className="lg:col-span-5 p-6 overflow-y-auto bg-white/[0.015] flex flex-col justify-between gap-5">
+          {/* Right Column: Sticky Live Video Preview Player & Inspector Settings (5 cols) */}
+          <div className="lg:col-span-5 p-6 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] overflow-y-auto bg-white/[0.015] flex flex-col gap-5">
+            {/* Render Notice / Status Banner (Always visible right at top!) */}
+            {renderNotice && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 flex items-start justify-between gap-2.5">
+                <p className="leading-relaxed">{renderNotice}</p>
+                <button
+                  onClick={() => setRenderNotice(null)}
+                  className="text-amber-300 hover:text-white shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Browser-Rendered Playable Video Result */}
+            {browserVideoUrl && (
+              <div className="studio-glass rounded-2xl p-3 border border-emerald-500/30 space-y-2.5">
+                <video
+                  src={browserVideoUrl}
+                  controls
+                  autoPlay
+                  loop
+                  className="w-full max-h-[380px] rounded-xl bg-black object-contain"
+                />
+                <a
+                  href={browserVideoUrl}
+                  download={`${(currentProject?.title || "ai_short").replace(/[^a-zA-Z0-9_-]+/g, "_")}.webm`}
+                  className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition-colors"
+                >
+                  <span>Download Rendered Video (.webm)</span>
+                </a>
+              </div>
+            )}
+
             {/* Live Video Preview Box */}
-            <div className="flex-1 flex flex-col items-center justify-center">
+            <div className="flex flex-col items-center justify-center">
               {currentProject && (
                 <VideoPreview
                   projectId={currentProject.id}
@@ -409,23 +466,25 @@ function EditorContent() {
             </div>
 
             {/* Active Render Progress Bar Component */}
-            {activeJob && (
+            {activeJob && activeJob.id !== "browser_render" && (
               <RenderProgress
                 job={activeJob}
                 projectId={currentProject?.id || ""}
                 onDismiss={() => setActiveJob(null)}
               />
             )}
-
-            {renderNotice && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 flex items-start justify-between gap-2.5">
-                <p className="leading-relaxed">{renderNotice}</p>
-                <button
-                  onClick={() => setRenderNotice(null)}
-                  className="text-amber-300 hover:text-white shrink-0"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+            {activeJob && activeJob.id === "browser_render" && activeJob.status === "running" && (
+              <div className="studio-glass rounded-xl p-3.5 border border-white/[0.08] space-y-2 text-xs">
+                <div className="flex justify-between text-studio-200">
+                  <span>{activeJob.message}</span>
+                  <span className="font-mono font-bold text-accent-purple">{activeJob.progress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-studio-900 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-accent-purple to-accent-indigo transition-all duration-200"
+                    style={{ width: `${activeJob.progress}%` }}
+                  />
+                </div>
               </div>
             )}
 

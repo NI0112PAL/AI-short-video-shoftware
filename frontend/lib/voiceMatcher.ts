@@ -19,7 +19,8 @@ export interface DetectedVoiceResult {
 const PREFIX_RULES: Array<[RegExp, string, string]> = [
   [/^(?:\[)?(?:senior\s*(?:citizen\s*)?female|old\s*woman|elder(?:ly)?\s*woman|grandmother|grandma|dadi(?:\s*ji)?|nani(?:\s*ji)?|budhiya|दादी(?:\s*जी)?|नानी(?:\s*जी)?|बुजुर्ग\s*महिला)(?:\])?\s*[:\-–]\s*/i, "model:senior_female", "Explicit Senior Female tag"],
   [/^(?:\[)?(?:senior\s*(?:citizen\s*)?male|senior\s*citizen|old\s*man|elder(?:ly)?\s*man|grandfather|grandpa|dada(?:\s*ji)?|nana(?:\s*ji)?|baba|guruvar|guruji|rishi|muni|buzurg|दादा(?:\s*जी)?|नाना(?:\s*जी)?|बाबा|गुरुवर|गुरुजी|ऋषि|बुजुर्ग)(?:\])?\s*[:\-–]\s*/i, "model:senior_male", "Explicit Senior Male tag"],
-  [/^(?:\[)?(?:female\s*child|girl\s*child|little\s*girl|young\s*girl|baby\s*girl|girl|bachchi|bachi|beti|gudiya|ladki|लड़की|छोटी\s*लड़की|बच्ची|बेटी|गुड़िया)(?:\])?\s*[:\-–]\s*/i, "model:female_child", "Explicit Female Child tag"],
+  [/^(?:\[)?(?:baby\s*girl|toddler\s*girl|nanhi\s*pari|chhoti\s*bachchi|बेबी\s*गर्ल|नन्ही\s*बच्ची|नन्ही\s*परी)(?:\])?\s*[:\-–]\s*/i, "model:baby_girl", "Explicit Baby Girl tag"],
+  [/^(?:\[)?(?:female\s*child|girl\s*child|little\s*girl|young\s*girl|girl|bachchi|bachi|beti|gudiya|ladki|लड़की|छोटी\s*लड़की|बच्ची|बेटी|गुड़िया)(?:\])?\s*[:\-–]\s*/i, "model:female_child", "Explicit Female Child tag"],
   [/^(?:\[)?(?:male\s*child|boy\s*child|little\s*boy|young\s*boy|baby\s*boy|boy|bachcha|bacha|beta|balak|ladka|लड़का|छोटा\s*लड़का|बच्चा|बेटा|बालक)(?:\])?\s*[:\-–]\s*/i, "model:male_child", "Explicit Male Child tag"],
   [/^(?:\[)?(?:female|woman|lady|mother|maa|mummy|mata|rani|queen|wife|patni|didi|behen|mahila|aurat|narrator\s*female|माँ|माता|रानी|पत्नी|दीदी|बहन|महिला|औरत)(?:\])?\s*[:\-–]\s*/i, "model:female_host", "Explicit Female tag"],
   [/^(?:\[)?(?:male|man|father|papa|pita|king|raja|maharaj|husband|pati|bhai|narrator\s*male|पिता|राजा|महाराज|पति|भाई|पुरुष|आदमी)(?:\])?\s*[:\-–]\s*/i, "model:male_narrator", "Explicit Male tag"],

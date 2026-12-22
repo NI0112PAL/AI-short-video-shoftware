@@ -307,10 +307,12 @@ class PiperTTSProvider(BaseTTSProvider):
 
 
 class EdgeTTSProvider(BaseTTSProvider):
-    """Optional free neural TTS via edge-tts (supports native Hindi & English when installed + online)."""
+    """Free Microsoft Neural TTS via edge-tts (genuine Indian Hindi & Indian English voices!)."""
     PRESET_VOICES = [
-        {"id": "edge:hi-IN-SwaraNeural", "name": "Swara (Hindi Neural Female)", "culture": "hi-IN", "gender": "Female", "supports_hindi": True, "engine": "Edge Neural TTS", "is_custom": False},
-        {"id": "edge:hi-IN-MadhurNeural", "name": "Madhur (Hindi Neural Male)", "culture": "hi-IN", "gender": "Male", "supports_hindi": True, "engine": "Edge Neural TTS", "is_custom": False},
+        {"id": "edge:hi-IN-MadhurNeural", "name": "Madhur (Indian Hindi Male Neural)", "culture": "hi-IN", "gender": "Male", "supports_hindi": True, "engine": "Edge Neural TTS (India)", "is_custom": False},
+        {"id": "edge:hi-IN-SwaraNeural", "name": "Swara (Indian Hindi Female Neural)", "culture": "hi-IN", "gender": "Female", "supports_hindi": True, "engine": "Edge Neural TTS (India)", "is_custom": False},
+        {"id": "edge:en-IN-PrabhatNeural", "name": "Prabhat (Indian English Male Neural)", "culture": "en-IN", "gender": "Male", "supports_hindi": True, "engine": "Edge Neural TTS (India)", "is_custom": False},
+        {"id": "edge:en-IN-NeerjaNeural", "name": "Neerja (Indian English Female Neural)", "culture": "en-IN", "gender": "Female", "supports_hindi": True, "engine": "Edge Neural TTS (India)", "is_custom": False},
         {"id": "edge:en-US-AriaNeural", "name": "Aria (English US Neural Female)", "culture": "en-US", "gender": "Female", "supports_hindi": False, "engine": "Edge Neural TTS", "is_custom": False},
         {"id": "edge:en-US-GuyNeural", "name": "Guy (English US Neural Male)", "culture": "en-US", "gender": "Male", "supports_hindi": False, "engine": "Edge Neural TTS", "is_custom": False},
     ]
@@ -609,7 +611,7 @@ class VoiceEngine:
         model_path = None
         chosen_provider = provider_name
 
-        # Resolve built-in Voice Model (model:<key> — Adult Male, Adult Female, Male Child, Female Child)
+        # Resolve built-in Voice Model (model:<key> — Adult Male, Adult Female, Male Child, Female Child, Senior Male, Senior Female)
         if selected.startswith("model:"):
             vm = get_voice_model(selected)
             if vm:

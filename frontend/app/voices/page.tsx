@@ -288,15 +288,15 @@ export default function VoicesPage() {
             <div>
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent-purple" />
-                Studio Voice Models (10 Built-In)
+                Studio Voice Models (11 Built-In)
               </h3>
               <p className="text-[11px] text-studio-400 mt-0.5">
-                Adult Male, Adult Female, Male Child, Female Child, Senior Male, aur Senior Female — har model apne matched Graphics Style ke saath paired hai.
+                Indian Hindi & English — Adult Male, Adult Female, Male Child, Female Child, Baby Girl (Pari), Senior Male (Dadaji), aur Senior Female (Dadiji).
               </p>
             </div>
             <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[11px]">
               {[
-                { key: "all", label: "All (10)" },
+                { key: "all", label: "All (11)" },
                 { key: "male", label: "Adult Male" },
                 { key: "female", label: "Adult Female" },
                 { key: "male_child", label: "Male Child" },
