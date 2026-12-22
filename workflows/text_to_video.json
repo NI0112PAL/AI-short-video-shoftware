@@ -1,0 +1,50 @@
+{
+  "title": "Wan2.1 / AnimateDiff Text-to-Video Workflow Template",
+  "author": "AI Shorts Studio",
+  "engine_target": "ComfyUI External GPU Worker",
+  "hardware_requirements": {
+    "gpu": "Dedicated NVIDIA RTX 3060 or higher",
+    "vram_minimum_gb": 12,
+    "system_ram_gb": 16,
+    "local_8gb_pc_status": "Unavailable for direct local execution. Requires external ComfyUI server."
+  },
+  "nodes": {
+    "1": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "{visual_prompt}, highly detailed, cinematic lighting, 8k vertical video"
+      }
+    },
+    "2": {
+      "class_type": "EmptyLatentVideo",
+      "inputs": {
+        "width": 720,
+        "height": 1280,
+        "length": 60,
+        "batch_size": 1
+      }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 25,
+        "cfg": 7.5,
+        "sampler_name": "euler",
+        "scheduler": "normal"
+      }
+    },
+    "4": {
+      "class_type": "VAEDecode",
+      "inputs": {}
+    },
+    "5": {
+      "class_type": "VHS_VideoCombine",
+      "inputs": {
+        "frame_rate": 30,
+        "format": "video/h264-mp4"
+      }
+    }
+  },
+  "documentation": "This is an integration template for external ComfyUI workers equipped with dedicated GPUs. When running on an 8GB RAM machine with integrated graphics, AI Shorts Studio automatically uses the CPU-safe Ken Burns motion engine."
+}

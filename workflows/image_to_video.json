@@ -1,0 +1,63 @@
+{
+  "title": "Realistic Identity-Locked Image-to-Video Workflow Template",
+  "author": "AI Shorts Studio",
+  "engine_target": "ComfyUI External GPU Worker",
+  "identity_preservation": {
+    "face_structure_lock": true,
+    "body_proportion_lock": true,
+    "augmentation_level": 0.0,
+    "motion_bucket_id_recommended": 35,
+    "recommended_denoise": 0.25,
+    "positive_directives": "exact original subject preserved pixel-faithfully, identical face structure, identical eyes/nose/lips/jawline/hairline, identical body proportions, posture, clothing, and background structure, natural photorealistic lighting, authentic skin texture, subtle natural motion only",
+    "negative_prompt": "face morphing, identity change, different person, altered facial features, body distortion, changed body shape, stretched limbs, extra fingers, deformed hands, plastic skin, waxy AI face, CGI look, cartoon, anime, unnatural glow, neon oversaturation, uncanny valley, flickering, warping",
+    "optional_lock_nodes": "For maximum likeness lock on external GPU workers, connect IP-Adapter FaceID / InstantID and ControlNet Depth/OpenPose to preserve exact face identity and body pose."
+  },
+  "hardware_requirements": {
+    "gpu": "Dedicated NVIDIA RTX 3060 / 4070 or higher",
+    "vram_minimum_gb": 12,
+    "system_ram_gb": 16,
+    "local_8gb_pc_status": "Local CPU mode uses FFmpeg directly on the uploaded photo/video — 100% pixel-preserved face and body with zero AI morphing."
+  },
+  "nodes": {
+    "1": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "{uploaded_scene_image}"
+      }
+    },
+    "2": {
+      "class_type": "SVD_img2vid_Conditioning",
+      "inputs": {
+        "width": 720,
+        "height": 1280,
+        "video_frames": 48,
+        "motion_bucket_id": 35,
+        "fps": 24,
+        "augmentation_level": 0.0
+      }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 1024,
+        "steps": 24,
+        "cfg": 2.0,
+        "denoise": 0.25,
+        "sampler_name": "euler",
+        "scheduler": "karras"
+      }
+    },
+    "4": {
+      "class_type": "VAEDecode",
+      "inputs": {}
+    },
+    "5": {
+      "class_type": "VHS_VideoCombine",
+      "inputs": {
+        "frame_rate": 24,
+        "format": "video/h264-mp4"
+      }
+    }
+  },
+  "documentation": "Tuned for realistic footage without AI morphing: low motion_bucket_id (35), zero augmentation_level (0.0), low CFG (2.0), and low denoise (0.25) keep uploaded face, body, clothing, and background geometry unchanged."
+}

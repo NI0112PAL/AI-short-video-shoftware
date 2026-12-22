@@ -1,0 +1,19 @@
+{
+  "title": "MuseTalk / SadTalker Lip-Sync Worker Protocol",
+  "author": "AI Shorts Studio",
+  "engine_target": "External MuseTalk GPU Worker (FastAPI / Gradio)",
+  "hardware_requirements": {
+    "gpu": "Dedicated NVIDIA RTX 3060 / 4080 (CUDA 12.1+)",
+    "vram_minimum_gb": 12,
+    "local_8gb_pc_status": "Unavailable locally on integrated graphics. Requires remote worker."
+  },
+  "endpoints": {
+    "health_check": "GET /health",
+    "generate": "POST /generate (multipart/form-data with 'face' and 'audio' files)"
+  },
+  "expected_response": {
+    "content_type": "video/mp4",
+    "description": "Rendered H.264 portrait video with synchronized lip motion"
+  },
+  "documentation": "This specification outlines the HTTP protocol contract expected by AI Shorts Studio's LipSyncEngine. On local 8GB RAM setups, the application safely displays a status message stating that neural lip-sync requires a configured external GPU worker."
+}
