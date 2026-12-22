@@ -36,6 +36,7 @@ import {
   buildSrtContent,
 } from "./localStudio";
 import { getVoiceModelById } from "./modelsCatalog";
+import { detectVoiceFromText } from "./voiceMatcher";
 
 const BACKEND_URL_STORAGE_KEY = "studio_api_url";
 
@@ -409,18 +410,21 @@ export async function previewVoice(params: {
     }
   }
 
-  // Smooth Browser Speech API fallback with Voice Model pitch/rate/gender matching!
+  // Smooth Browser Speech API fallback with Auto-Text + Voice Model pitch/rate/gender matching!
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    const vm = getVoiceModelById(params.voice_id);
-    const effectiveRate = vm ? vm.rate * (Math.abs((params.rate ?? 1) - 1) > 0.02 ? params.rate! : 1) : (params.rate ?? 1.0);
-    const effectivePitch = vm ? vm.pitch * (Math.abs((params.pitch ?? 1) - 1) > 0.02 ? params.pitch! : 1) : (params.pitch ?? 1.0);
-    const utter = new SpeechSynthesisUtterance(params.text || "AI Shorts Studio voice preview.");
+    const autoMatch = params.voice_id === "auto_text" ? detectVoiceFromText(params.text) : null;
+    const resolvedVoiceId = autoMatch ? autoMatch.voice_id : params.voice_id;
+    const speakText = autoMatch ? (autoMatch.spoken_text || params.text) : (params.text || "AI Shorts Studio voice preview.");
+    const vm = getVoiceModelById(resolvedVoiceId);
+    const effectiveRate = vm ? vm.rate * (Math.abs((params.rate ?? 1) - 1) > 0.02 && !autoMatch ? params.rate! : 1) : (params.rate ?? 1.0);
+    const effectivePitch = vm ? vm.pitch * (Math.abs((params.pitch ?? 1) - 1) > 0.02 && !autoMatch ? params.pitch! : 1) : (params.pitch ?? 1.0);
+    const utter = new SpeechSynthesisUtterance(speakText);
     utter.rate = Math.max(0.5, Math.min(2.0, effectiveRate));
     utter.pitch = Math.max(0.4, Math.min(2.0, effectivePitch));
     utter.volume = Math.max(0, Math.min(1, (params.volume ?? 100) / 100));
     const sysVoices = window.speechSynthesis.getVoices();
     const match =
-      sysVoices.find((v) => v.name === params.voice_id) ||
+      sysVoices.find((v) => v.name === resolvedVoiceId) ||
       (vm?.gender === "Female"
         ? sysVoices.find((v) => /female|zira|aria|swara|heera|samantha|google/i.test(v.name))
         : sysVoices.find((v) => /male|david|mark|guy|madhur|ravi/i.test(v.name)));

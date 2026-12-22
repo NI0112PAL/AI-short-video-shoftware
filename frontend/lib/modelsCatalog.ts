@@ -2,10 +2,10 @@ export interface VoiceModelSpec {
   id: string;
   model_key: string;
   name: string;
-  category: "male" | "female" | "male_child" | "female_child";
+  category: "male" | "female" | "male_child" | "female_child" | "senior_male" | "senior_female";
   category_label: string;
   gender: "Male" | "Female";
-  age_group: "adult" | "child";
+  age_group: "adult" | "child" | "senior";
   language: string;
   culture: string;
   rate: number;
@@ -182,6 +182,44 @@ export const VOICE_MODELS: VoiceModelSpec[] = [
     matched_graphics_id: "pastel_wonder",
     supports_hindi: true,
     engine: "Studio Voice Model (Child)",
+    is_model: true,
+  },
+  {
+    id: "model:senior_male",
+    model_key: "senior_male",
+    name: "Hari Prasad — Senior Citizen Male",
+    category: "senior_male",
+    category_label: "Senior Male",
+    gender: "Male",
+    age_group: "senior",
+    language: "hi",
+    culture: "hi-IN",
+    rate: 0.84,
+    pitch: 0.78,
+    volume: 100,
+    description: "Calm wise elderly male voice for grandfather, dada, guruvar, rishi, and senior roles.",
+    matched_graphics_id: "royal_heritage",
+    supports_hindi: true,
+    engine: "Studio Voice Model (Senior)",
+    is_model: true,
+  },
+  {
+    id: "model:senior_female",
+    model_key: "senior_female",
+    name: "Savitri — Senior Citizen Female",
+    category: "senior_female",
+    category_label: "Senior Female",
+    gender: "Female",
+    age_group: "senior",
+    language: "hi",
+    culture: "hi-IN",
+    rate: 0.85,
+    pitch: 0.86,
+    volume: 100,
+    description: "Gentle wise elderly female voice for grandmother, dadi, nani, and senior female roles.",
+    matched_graphics_id: "soft_editorial",
+    supports_hindi: true,
+    engine: "Studio Voice Model (Senior)",
     is_model: true,
   },
 ];

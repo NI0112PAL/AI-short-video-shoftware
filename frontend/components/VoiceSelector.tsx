@@ -115,6 +115,9 @@ export default function VoiceSelector({
         onChange={(e) => onSelectVoice(e.target.value)}
         className="w-full bg-studio-950 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent-purple"
       >
+        <option value="auto_text">
+          ✨ Auto (Match Voice From Lyrics / Text)
+        </option>
         {customVoices.length > 0 && (
           <optgroup label="Your Custom Voices">
             {customVoices.map((v) => (
@@ -140,6 +143,13 @@ export default function VoiceSelector({
         </optgroup>
         <optgroup label="Child Models (Male & Female)">
           {VOICE_MODELS.filter((m) => m.age_group === "child").map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} · [{m.category_label}]
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Senior Citizen Models (Male & Female)">
+          {VOICE_MODELS.filter((m) => m.age_group === "senior").map((m) => (
             <option key={m.id} value={m.id}>
               {m.name} · [{m.category_label}]
             </option>

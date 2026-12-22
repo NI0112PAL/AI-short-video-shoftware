@@ -12,6 +12,7 @@ import {
   getCustomVoiceSampleUrl,
 } from "@/lib/api";
 import { VOICE_MODELS, GRAPHICS_MODELS, getGraphicsModelById } from "@/lib/modelsCatalog";
+import { detectVoiceFromText } from "@/lib/voiceMatcher";
 import {
   Mic,
   Square,
@@ -37,7 +38,10 @@ export default function VoicesPage() {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const [modelFilter, setModelFilter] = useState<"all" | "male" | "female" | "male_child" | "female_child">("all");
+  const [modelFilter, setModelFilter] = useState<"all" | "male" | "female" | "male_child" | "female_child" | "senior_male" | "senior_female">("all");
+  const [scriptSample, setScriptSample] = useState(
+    "Dadaji: Beta, mehnat aur sacchai kabhi bekar nahi jaati.\nBoy: Ji Dadaji, main roz imaandari se kaam karunga!\nDadiji: Bhagwan tumhein hamesha khush aur safal rakhe.\nGirl: Chalo bhaiya, hum sab milkar seekhte hain!"
+  );
 
   // Create form state
   const [mode, setMode] = useState<"preset" | "recording">("preset");
@@ -133,12 +137,12 @@ export default function VoicesPage() {
     setSamplePreviewUrl(URL.createObjectURL(file));
   };
 
-  const handlePreviewVoice = async (voiceId: string, customRate?: number, customPitch?: number, customVol?: number) => {
+  const handlePreviewVoice = async (voiceId: string, customRate?: number, customPitch?: number, customVol?: number, customText?: string) => {
     try {
       setPlayingId(voiceId);
       const blob = await previewVoice({
         voice_id: voiceId,
-        text: testText || "Welcome to AI Shorts Studio.",
+        text: customText || testText || "Welcome to AI Shorts Studio.",
         rate: customRate ?? rate,
         pitch: customPitch ?? pitch,
         volume: customVol ?? volume,
@@ -284,19 +288,21 @@ export default function VoicesPage() {
             <div>
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-accent-purple" />
-                Studio Voice Models (8 Built-In)
+                Studio Voice Models (10 Built-In)
               </h3>
               <p className="text-[11px] text-studio-400 mt-0.5">
-                Adult Male, Adult Female, Male Child (Boy), aur Female Child (Girl) — har model apne matched Graphics Style ke saath paired hai.
+                Adult Male, Adult Female, Male Child, Female Child, Senior Male, aur Senior Female — har model apne matched Graphics Style ke saath paired hai.
               </p>
             </div>
             <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[11px]">
               {[
-                { key: "all", label: "All (8)" },
+                { key: "all", label: "All (10)" },
                 { key: "male", label: "Adult Male" },
                 { key: "female", label: "Adult Female" },
                 { key: "male_child", label: "Male Child" },
                 { key: "female_child", label: "Female Child" },
+                { key: "senior_male", label: "Senior Male" },
+                { key: "senior_female", label: "Senior Female" },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -330,6 +336,10 @@ export default function VoicesPage() {
                             ? "bg-sky-500/15 text-sky-300 border-sky-500/30"
                             : m.category === "female_child"
                             ? "bg-pink-500/15 text-pink-300 border-pink-500/30"
+                            : m.category === "senior_male"
+                            ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                            : m.category === "senior_female"
+                            ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
                             : m.category === "female"
                             ? "bg-purple-500/15 text-purple-200 border-purple-500/30"
                             : "bg-indigo-500/15 text-indigo-200 border-indigo-500/30"
@@ -372,6 +382,55 @@ export default function VoicesPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* Live Auto-Match Voice From Lyrics / Text Analyzer */}
+        <div className="studio-glass rounded-2xl p-6 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Mic className="w-4 h-4 text-accent-purple" />
+              Auto Voice From Lyrics / Script Text (Live Tester)
+            </h3>
+            <p className="text-[11px] text-studio-400 mt-0.5">
+              Har line mein text ya speaker tag (`Boy:`, `Girl:`, `Dadaji:`, `Dadiji:`, `Raja:`, `Rani:`) likho — software automatically usi character ki voice aur matched graphics detect karke bolega!
+            </p>
+          </div>
+          <textarea
+            rows={4}
+            value={scriptSample}
+            onChange={(e) => setScriptSample(e.target.value)}
+            className="w-full bg-studio-950 border border-white/[0.1] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-accent-purple leading-relaxed"
+          />
+          <div className="space-y-2">
+            {scriptSample
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((line, idx) => {
+                const det = detectVoiceFromText(line);
+                return (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.025] border border-white/[0.07] text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-studio-100 truncate">{det.spoken_text}</p>
+                      <p className="text-[10px] text-studio-400 mt-0.5">
+                        Detected: <strong className="text-white">{det.category_label}</strong> · {det.voice_name} · Matched: {det.matched_graphics_name}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewVoice(det.voice_id, 1.0, 1.0, 100, det.spoken_text)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-accent-purple text-white text-[11px] font-medium transition-colors shrink-0"
+                    >
+                      <Play className="w-3 h-3" />
+                      <span>Play</span>
+                    </button>
+                  </div>
+                );
+              })}
           </div>
         </div>
 

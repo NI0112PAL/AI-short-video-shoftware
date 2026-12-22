@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from backend.config import TEMP_DIR, CUSTOM_VOICES_DIR
 from backend.engines.voice_engine import VoiceEngine, CustomVoiceService
 from backend.engines.models_catalog import VOICE_MODELS, GRAPHICS_MODELS
+from backend.engines.voice_matcher import detect_voice_from_text
 from backend.services.project_service import ProjectService
 from backend.services.storage_service import StorageService
 from backend.models.scene import SceneUpdate
@@ -25,6 +26,11 @@ class VoicePreviewRequest(BaseModel):
     rate: float = Field(default=1.0, ge=0.5, le=2.0)
     pitch: float = Field(default=1.0, ge=0.65, le=1.5)
     volume: int = Field(default=100, ge=0, le=100)
+
+
+class DetectVoiceRequest(BaseModel):
+    text: str = ""
+    fallback_voice_id: str = "model:male_narrator"
 
 
 class CustomVoiceCreateRequest(BaseModel):
@@ -75,11 +81,17 @@ def list_voices():
 
 @router.get("/models")
 def list_voice_and_graphics_models():
-    """Returns built-in voice models (male/female/male_child/female_child) and matched graphics models."""
+    """Returns built-in voice models (male/female/male_child/female_child/senior_male/senior_female) and matched graphics models."""
     return {
         "voice_models": list(VOICE_MODELS),
         "graphics_models": list(GRAPHICS_MODELS)
     }
+
+
+@router.post("/detect-from-text")
+def detect_voice_endpoint(data: DetectVoiceRequest):
+    """Detects the matching character voice model directly from lyrics/dialogue text."""
+    return detect_voice_from_text(data.text, fallback_voice_id=data.fallback_voice_id)
 
 
 @router.post("/preview")
@@ -87,25 +99,37 @@ def preview_voice(data: VoicePreviewRequest):
     """Generates a test WAV audio sample to preview any system or custom voice."""
     preview_file = TEMP_DIR / f"preview_{uuid.uuid4().hex[:10]}.wav"
     try:
+        # Auto-match character voice from text/lyrics when voice_id == "auto_text"
+        speak_text = data.text
+        effective_voice_id = data.voice_id
+        effective_rate = data.rate
+        effective_pitch = data.pitch
+        if data.voice_id == "auto_text":
+            match = detect_voice_from_text(data.text)
+            effective_voice_id = match["voice_id"]
+            speak_text = match["spoken_text"] or data.text
+            effective_rate = 1.0
+            effective_pitch = 1.0
+
         # If it's a recording custom voice with a sample file and default test text, play the sample!
-        if data.voice_id.startswith("custom:"):
-            cv = CustomVoiceService.get_custom_voice(data.voice_id)
+        if effective_voice_id.startswith("custom:"):
+            cv = CustomVoiceService.get_custom_voice(effective_voice_id)
             if cv and cv["provider"] == "recording" and cv["sample_audio_path"] and Path(cv["sample_audio_path"]).exists():
                 VoiceEngine.normalize_uploaded_audio_to_wav(
                     cv["sample_audio_path"],
                     str(preview_file),
-                    rate=data.rate * cv["rate"] if abs(data.rate - 1.0) > 0.02 else cv["rate"],
-                    pitch=data.pitch * cv["pitch"] if abs(data.pitch - 1.0) > 0.02 else cv["pitch"],
+                    rate=effective_rate * cv["rate"] if abs(effective_rate - 1.0) > 0.02 else cv["rate"],
+                    pitch=effective_pitch * cv["pitch"] if abs(effective_pitch - 1.0) > 0.02 else cv["pitch"],
                     volume=data.volume
                 )
                 return FileResponse(str(preview_file), media_type="audio/wav")
 
         VoiceEngine.synthesize_to_wav(
-            text=data.text,
+            text=speak_text,
             output_wav_path=str(preview_file),
-            voice_id=data.voice_id,
-            rate=data.rate,
-            pitch=data.pitch,
+            voice_id=effective_voice_id,
+            rate=effective_rate,
+            pitch=effective_pitch,
             volume=data.volume
         )
         return FileResponse(str(preview_file), media_type="audio/wav")

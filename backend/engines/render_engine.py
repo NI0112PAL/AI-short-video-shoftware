@@ -11,6 +11,7 @@ from backend.engines.video_engine import VideoEngine
 from backend.engines.voice_engine import VoiceEngine
 from backend.engines.subtitle_engine import SubtitleEngine
 from backend.engines.models_catalog import get_matched_graphics_for_voice
+from backend.engines.voice_matcher import detect_voice_from_text
 from backend.services.job_service import JobService
 
 logger = logging.getLogger("render_engine")
@@ -110,8 +111,19 @@ class RenderEngine:
                         graphics_model=graphics_model_id
                     )
 
-                # 1B. Prepare narration audio (custom scene voiceover takes priority!)
+                # 1B. Prepare narration audio (custom scene voiceover > auto-text voice > project voice)
                 wav_path = str(scene_prefix) + "_narration.wav"
+                spoken_dialogue = dialogue
+                scene_voice_id = voice_id
+                scene_rate = speech_rate
+                scene_pitch = speech_pitch
+                if voice_id == "auto_text" and dialogue:
+                    match = detect_voice_from_text(dialogue)
+                    scene_voice_id = match["voice_id"]
+                    spoken_dialogue = match["spoken_text"]
+                    scene_rate = 1.0  # voice model already carries calibrated rate/pitch
+                    scene_pitch = 1.0
+
                 if custom_audio_path and Path(custom_audio_path).exists():
                     try:
                         VoiceEngine.normalize_uploaded_audio_to_wav(
@@ -123,25 +135,25 @@ class RenderEngine:
                         )
                     except Exception as e:
                         logger.warning(f"Custom audio failed on scene {idx}, falling back to TTS: {e}")
-                        if dialogue:
+                        if spoken_dialogue:
                             VoiceEngine.synthesize_to_wav(
-                                text=dialogue,
+                                text=spoken_dialogue,
                                 output_wav_path=wav_path,
-                                voice_id=voice_id,
-                                rate=speech_rate,
-                                pitch=speech_pitch,
+                                voice_id=scene_voice_id,
+                                rate=scene_rate,
+                                pitch=scene_pitch,
                                 provider_name=voice_provider
                             )
                         else:
                             cls._generate_silence_wav(wav_path, scene_dur)
-                elif dialogue:
+                elif spoken_dialogue:
                     try:
                         VoiceEngine.synthesize_to_wav(
-                            text=dialogue,
+                            text=spoken_dialogue,
                             output_wav_path=wav_path,
-                            voice_id=voice_id,
-                            rate=speech_rate,
-                            pitch=speech_pitch,
+                            voice_id=scene_voice_id,
+                            rate=scene_rate,
+                            pitch=scene_pitch,
                             provider_name=voice_provider
                         )
                     except Exception as e:
@@ -155,9 +167,11 @@ class RenderEngine:
                 clip_dur = max(scene_dur, actual_audio_dur + 0.4)
                 total_project_duration += clip_dur
 
-                # Track exact rendered duration for subtitle synchronization!
+                # Track exact rendered duration & stripped spoken subtitle text for sync!
                 timed_scene = dict(scene)
                 timed_scene["duration_seconds"] = clip_dur
+                if voice_id == "auto_text" and spoken_dialogue:
+                    timed_scene["subtitle"] = spoken_dialogue
                 timed_scenes.append(timed_scene)
 
                 # 1C. Render scene video clip (supporting images, videos, Ken Burns, crop_mode, color presets)

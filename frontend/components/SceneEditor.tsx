@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 import { Scene } from "@/lib/types";
-import { uploadMedia, uploadSceneAudio, deleteSceneAudio, getSceneAudioUrl, generateIdentityLockedPrompt } from "@/lib/api";
+import { uploadMedia, uploadSceneAudio, deleteSceneAudio, getSceneAudioUrl, generateIdentityLockedPrompt, previewVoice } from "@/lib/api";
+import { detectVoiceFromText } from "@/lib/voiceMatcher";
 import {
   Camera,
   Layers,
@@ -163,6 +164,26 @@ export default function SceneEditor({
   };
 
   const isVideoMedia = scene.media_path?.toLowerCase().match(/\.(mp4|mov|webm|avi|mkv)$/);
+  const detectedVoice = detectVoiceFromText(scene.dialogue || scene.subtitle || "");
+
+  const handlePreviewDetectedVoice = async () => {
+    try {
+      const blob = await previewVoice({
+        voice_id: detectedVoice.voice_id,
+        text: detectedVoice.spoken_text || scene.dialogue,
+        rate: 1.0,
+        pitch: 1.0,
+      });
+      if (blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.onended = () => URL.revokeObjectURL(url);
+        await audio.play();
+      }
+    } catch (err) {
+      console.error("Detected voice preview error:", err);
+    }
+  };
 
   return (
     <div
@@ -245,9 +266,26 @@ export default function SceneEditor({
             rows={2}
             value={scene.dialogue}
             onChange={(e) => onUpdate({ dialogue: e.target.value, subtitle: e.target.value })}
-            placeholder="What does the narrator say in this scene?"
+            placeholder="Tip: Use speaker tags like Boy:, Girl:, Dadaji:, Dadiji:, Raja:, Rani: — voice matches automatically!"
             className="w-full bg-studio-950/70 border border-studio-700/80 rounded-xl px-3 py-2 text-xs text-white placeholder-studio-500 focus:outline-none focus:border-accent-purple transition-all resize-none"
           />
+          {scene.dialogue && (
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-white/[0.03] border border-white/[0.06] text-[10px]">
+              <span className="flex items-center gap-1.5 text-studio-300 truncate">
+                <Mic className="w-3 h-3 text-accent-purple shrink-0" />
+                <span>
+                  Text Voice: <strong className="text-white">{detectedVoice.category_label}</strong> ({detectedVoice.voice_name.split("—")[0].trim()})
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handlePreviewDetectedVoice}
+                className="text-accent-cyan hover:underline font-medium shrink-0"
+              >
+                Hear Voice
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Visual Prompt */}
