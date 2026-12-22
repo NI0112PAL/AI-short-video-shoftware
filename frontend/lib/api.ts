@@ -883,3 +883,103 @@ export async function generateIdentityLockedPrompt(params: {
   }
   return buildLocalIdentitySpec(params);
 }
+
+// --- Lip-Sync GPU Worker Connector (Colab T4 / MuseTalk / Wav2Lip) ---
+
+const LIPSYNC_URL_KEY = "studio_lipsync_worker_url";
+
+export function getSavedLipSyncWorkerUrl(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(LIPSYNC_URL_KEY) || "";
+}
+
+export function setSavedLipSyncWorkerUrl(url: string): void {
+  if (typeof window === "undefined") return;
+  const clean = url.trim().replace(/\/+$/, "");
+  if (clean) window.localStorage.setItem(LIPSYNC_URL_KEY, clean);
+  else window.localStorage.removeItem(LIPSYNC_URL_KEY);
+}
+
+export async function checkLipSyncWorkerStatus(workerUrl?: string): Promise<{
+  available: boolean;
+  worker_url?: string;
+  status: string;
+  engine?: string;
+  message?: string;
+}> {
+  const cleanWorker = (workerUrl || getSavedLipSyncWorkerUrl()).trim().replace(/\/+$/, "");
+  const base = getApiBase();
+  if (base) {
+    try {
+      const q = cleanWorker ? `?worker_url=${encodeURIComponent(cleanWorker)}` : "";
+      return await fetchJsonWithTimeout(`${base}/lipsync/status${q}`, { cache: "no-store" }, 4000);
+    } catch {
+      // fall through to direct worker check
+    }
+  }
+  if (cleanWorker) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const r = await fetch(`${cleanWorker}/health`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const d = await r.json().catch(() => ({}));
+        return {
+          available: true,
+          worker_url: cleanWorker,
+          status: "Online",
+          engine: d.engine || "External GPU Lip-Sync Worker",
+        };
+      }
+    } catch {
+      // unreachable
+    }
+  }
+  return {
+    available: false,
+    worker_url: cleanWorker,
+    status: "Offline",
+    message: "Paste your running Google Colab T4 Cloudflare Tunnel URL (https://xxxx.trycloudflare.com) to enable real GPU lip-sync.",
+  };
+}
+
+export async function generateLipSyncVideo(params: {
+  faceFile: File;
+  audioFile: File;
+  consentGranted: boolean;
+  workerUrl?: string;
+}): Promise<Blob> {
+  if (!params.consentGranted) {
+    throw new Error("Explicit ethical consent checkbox must be checked before generating lip-sync.");
+  }
+  const cleanWorker = (params.workerUrl || getSavedLipSyncWorkerUrl()).trim().replace(/\/+$/, "");
+  const base = getApiBase();
+
+  // Prefer backend proxy when connected
+  if (base) {
+    const fd = new FormData();
+    fd.append("face", params.faceFile);
+    fd.append("audio", params.audioFile);
+    fd.append("consent_granted", "true");
+    if (cleanWorker) fd.append("worker_url", cleanWorker);
+    const res = await fetch(`${base}/lipsync/generate`, { method: "POST", body: fd });
+    if (res.ok) return await res.blob();
+    const err = await res.json().catch(() => ({ detail: "Lip-sync generation failed." }));
+    throw new Error(err.detail || "Lip-sync generation failed.");
+  }
+
+  // Direct call to Colab Cloudflare Tunnel URL (CORS enabled on worker.py!)
+  if (!cleanWorker) {
+    throw new Error("No GPU Worker URL configured. Paste your Colab https://xxxx.trycloudflare.com URL first.");
+  }
+  const fd = new FormData();
+  fd.append("face", params.faceFile);
+  fd.append("audio", params.audioFile);
+  const res = await fetch(`${cleanWorker}/generate`, { method: "POST", body: fd });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: `Worker error (${res.status})` }));
+    throw new Error(err.detail || "GPU worker failed.");
+  }
+  return await res.blob();
+}

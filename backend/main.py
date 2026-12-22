@@ -18,6 +18,7 @@ from backend.api.generation import router as generation_router
 from backend.api.media import router as media_router
 from backend.api.voices import router as voices_router
 from backend.api.jobs import router as jobs_router
+from backend.api.lipsync import router as lipsync_router
 
 app = FastAPI(
     title="AI Shorts Studio API",
@@ -40,6 +41,7 @@ app.include_router(generation_router)
 app.include_router(media_router)
 app.include_router(voices_router)
 app.include_router(jobs_router)
+app.include_router(lipsync_router)
 
 @app.on_event("startup")
 def startup_event():
