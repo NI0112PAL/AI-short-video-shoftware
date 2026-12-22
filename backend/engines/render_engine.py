@@ -10,6 +10,7 @@ from backend.config import OUTPUT_DIR, TEMP_DIR, ASSETS_DIR, CUSTOM_BGM_DIR, DEF
 from backend.engines.video_engine import VideoEngine
 from backend.engines.voice_engine import VoiceEngine
 from backend.engines.subtitle_engine import SubtitleEngine
+from backend.engines.models_catalog import get_matched_graphics_for_voice
 from backend.services.job_service import JobService
 
 logger = logging.getLogger("render_engine")
@@ -61,6 +62,8 @@ class RenderEngine:
         color_preset = project_dict.get("color_preset", "none")
         has_bgm = project_dict.get("has_bgm", False)
         bgm_track = project_dict.get("bgm_track", "ambient_cinematic.wav")
+        matched_gm = get_matched_graphics_for_voice(voice_id)
+        graphics_model_id = project_dict.get("graphics_model") or (matched_gm["id"] if matched_gm else "natural_realism")
 
         width, height = VideoEngine.get_dimensions(aspect_ratio, resolution)
         project_temp_dir = TEMP_DIR / f"render_{job_id}"
@@ -103,7 +106,8 @@ class RenderEngine:
                         scene_num=idx,
                         width=width,
                         height=height,
-                        palette_index=i
+                        palette_index=i,
+                        graphics_model=graphics_model_id
                     )
 
                 # 1B. Prepare narration audio (custom scene voiceover takes priority!)

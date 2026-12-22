@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Voice } from "@/lib/types";
 import { fetchVoices, previewVoice } from "@/lib/api";
-import { Mic, Play, AlertCircle, Plus, Loader2 } from "lucide-react";
+import { VOICE_MODELS, getMatchedGraphicsForVoice, getVoiceModelById } from "@/lib/modelsCatalog";
+import { Mic, Play, AlertCircle, Plus, Loader2, Palette } from "lucide-react";
 
 interface VoiceSelectorProps {
   selectedVoice: string;
@@ -12,6 +13,7 @@ interface VoiceSelectorProps {
   language?: string;
   speechRate?: number;
   speechPitch?: number;
+  onMatchGraphics?: (graphicsId: string) => void;
 }
 
 export default function VoiceSelector({
@@ -20,6 +22,7 @@ export default function VoiceSelector({
   language = "en",
   speechRate = 1.0,
   speechPitch = 1.0,
+  onMatchGraphics,
 }: VoiceSelectorProps) {
   const [voices, setVoices] = useState<Voice[]>([]);
   const [hasHindiNative, setHasHindiNative] = useState(false);
@@ -39,7 +42,9 @@ export default function VoiceSelector({
 
   const isHindi = language.toLowerCase().includes("hi");
   const customVoices = voices.filter((v) => v.is_custom);
-  const systemVoices = voices.filter((v) => !v.is_custom);
+  const systemVoices = voices.filter((v) => !v.is_custom && !v.id.startsWith("model:"));
+  const activeModel = getVoiceModelById(selectedVoice);
+  const matchedGraphics = getMatchedGraphicsForVoice(selectedVoice);
 
   const handlePreview = async () => {
     if (!selectedVoice) return;
@@ -66,11 +71,10 @@ export default function VoiceSelector({
         };
         await audio.play();
       } else {
-        // Browser speechSynthesis already played directly
         setTimeout(() => setIsPlayingPreview(false), 1800);
       }
     } catch (err) {
-      alert("Voice preview error: " + err);
+      console.error("Voice preview error:", err);
       setIsPlayingPreview(false);
     }
   };
@@ -80,7 +84,7 @@ export default function VoiceSelector({
       <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-semibold text-studio-300 flex items-center gap-1.5">
           <Mic className="w-3.5 h-3.5 text-accent-purple" />
-          Narrator Voice Engine
+          Narrator Voice Model
         </label>
         <div className="flex items-center gap-2.5">
           <Link
@@ -88,7 +92,7 @@ export default function VoiceSelector({
             className="flex items-center gap-1 text-[11px] font-medium text-accent-cyan hover:underline"
           >
             <Plus className="w-3 h-3" />
-            <span>Custom Voice</span>
+            <span>Models</span>
           </Link>
           <button
             type="button"
@@ -109,31 +113,75 @@ export default function VoiceSelector({
       <select
         value={selectedVoice}
         onChange={(e) => onSelectVoice(e.target.value)}
-        className="w-full bg-studio-950 border border-studio-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent-purple"
+        className="w-full bg-studio-950 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent-purple"
       >
         {customVoices.length > 0 && (
           <optgroup label="Your Custom Voices">
             {customVoices.map((v) => (
               <option key={v.id} value={v.id}>
-                ★ {v.name} ({v.engine} · {(v.rate ?? 1).toFixed(2)}x / {(v.pitch ?? 1).toFixed(2)}p)
+                ★ {v.name} ({v.engine} · {(v.rate ?? 1).toFixed(2)}x)
               </option>
             ))}
           </optgroup>
         )}
-        <optgroup label="System & Neural Voices">
-          {systemVoices.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name} ({v.culture}) {v.supports_hindi ? "· [Hindi Ready]" : ""}
+        <optgroup label="Adult Male Models">
+          {VOICE_MODELS.filter((m) => m.category === "male").map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} ({m.culture})
             </option>
           ))}
         </optgroup>
+        <optgroup label="Adult Female Models">
+          {VOICE_MODELS.filter((m) => m.category === "female").map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} ({m.culture})
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Child Models (Male & Female)">
+          {VOICE_MODELS.filter((m) => m.age_group === "child").map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} · [{m.category_label}]
+            </option>
+          ))}
+        </optgroup>
+        {systemVoices.length > 0 && (
+          <optgroup label="System Voices">
+            {systemVoices.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name} ({v.culture})
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
+
+      {/* Matched Graphics Indicator */}
+      {activeModel && (
+        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.07] text-[10px]">
+          <span className="flex items-center gap-1.5 text-studio-300 truncate">
+            <Palette className="w-3 h-3 text-accent-purple shrink-0" />
+            <span className="truncate">
+              Matched: <strong className="text-white">{matchedGraphics.name}</strong>
+            </span>
+          </span>
+          {onMatchGraphics && (
+            <button
+              type="button"
+              onClick={() => onMatchGraphics(matchedGraphics.id)}
+              className="text-accent-cyan hover:underline font-medium shrink-0"
+            >
+              Apply
+            </button>
+          )}
+        </div>
+      )}
 
       {isHindi && !hasHindiNative && (
         <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
           <span>
-            <strong>Hindi Voice Tip:</strong> Abhi koi native Devanagari Hindi TTS installed nahi hai. You can record/upload your own Hindi narration directly on each scene card, or create a custom voice in <Link href="/voices" className="underline text-amber-200">Voice Studio</Link>.
+            <strong>Hindi Voice Tip:</strong> Child/Adult models use tuned pitch & speed automatically. For authentic native Hindi speech, record/upload per scene or install <code className="bg-black/30 px-1 rounded">edge-tts</code> locally.
           </span>
         </div>
       )}

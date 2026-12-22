@@ -9,6 +9,7 @@ import VideoPreview from "@/components/VideoPreview";
 import VoiceSelector from "@/components/VoiceSelector";
 import RenderProgress from "@/components/RenderProgress";
 import { Project, Scene, Job, MediaItem, AudioTrackItem } from "@/lib/types";
+import { GRAPHICS_MODELS, getGraphicsModelById } from "@/lib/modelsCatalog";
 import {
   fetchProjects,
   fetchProject,
@@ -245,6 +246,32 @@ function EditorContent() {
     }
   };
 
+  const handleApplyGraphicsModel = async (graphicsId: string) => {
+    const gm = getGraphicsModelById(graphicsId);
+    if (!gm || !currentProject) return;
+    await handleUpdateProject({
+      color_preset: gm.color_preset,
+      subtitle_style: gm.subtitle_style,
+    });
+    // Also smoothly update scenes' color preset + camera movement + transition
+    const updatedScenes = scenes.map((s) => ({
+      ...s,
+      color_preset: gm.color_preset,
+      camera_movement: gm.camera_movement,
+      transition: gm.transition,
+    }));
+    setScenes(updatedScenes);
+    for (const sc of updatedScenes) {
+      updateScene(sc.id, {
+        color_preset: gm.color_preset,
+        camera_movement: gm.camera_movement,
+        transition: gm.transition,
+      }).catch(() => {});
+    }
+    setRenderNotice(`Applied Graphics Model "${gm.name}" — color, motion, and captions synced!`);
+    setTimeout(() => setRenderNotice(null), 3500);
+  };
+
   const handleStartRender = async () => {
     if (!currentProject) return;
     try {
@@ -423,7 +450,30 @@ function EditorContent() {
                     speechRate={currentProject.speech_rate || 1.0}
                     speechPitch={currentProject.speech_pitch || 1.0}
                     onSelectVoice={(voiceId) => handleUpdateProject({ narrator_voice: voiceId })}
+                    onMatchGraphics={handleApplyGraphicsModel}
                   />
+
+                  {/* Graphics Model Quick Picker */}
+                  <div>
+                    <label className="text-[11px] font-medium text-studio-300 flex items-center gap-1 mb-1">
+                      <Film className="w-3 h-3 text-accent-cyan" />
+                      Graphics Model (Syncs Look & Motion)
+                    </label>
+                    <select
+                      defaultValue=""
+                      onChange={(e) => {
+                        if (e.target.value) handleApplyGraphicsModel(e.target.value);
+                      }}
+                      className="w-full bg-studio-900 border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-accent-purple"
+                    >
+                      <option value="">Choose a Graphics Model to apply...</option>
+                      {GRAPHICS_MODELS.map((gm) => (
+                        <option key={gm.id} value={gm.id}>
+                          {gm.name} ({gm.category})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     {/* Speech Rate Slider */}

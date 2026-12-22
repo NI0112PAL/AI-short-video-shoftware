@@ -5,6 +5,7 @@ from backend.engines.script_engine import ScriptEngine
 from backend.engines.storyboard_engine import StoryboardEngine
 from backend.engines.voice_engine import VoiceEngine
 from backend.engines.templates_engine import TemplatesEngine
+from backend.engines.models_catalog import get_voice_model, get_matched_graphics_for_voice
 from backend.services.project_service import ProjectService
 from backend.models.project import ProjectCreate
 from backend.models.scene import SceneCreate
@@ -119,9 +120,16 @@ class DirectorEngine:
         final_duration = max(10, min(90, int(duration))) if duration else analysis["duration"]
         final_aspect = aspect_ratio if aspect_ratio in {"9:16", "16:9"} else analysis["aspect_ratio"]
         final_style = style or analysis["style"]
-        final_subtitle_style = subtitle_style or analysis["subtitle_style"]
-        final_color_preset = color_preset if color_preset is not None else analysis["color_preset"]
+
+        # Auto-match graphics settings from chosen Voice Model (Male / Female / Male Child / Female Child)
+        vm = get_voice_model(narrator_voice or "")
+        matched_gm = get_matched_graphics_for_voice(narrator_voice or "") if vm else None
+
+        final_subtitle_style = subtitle_style or (matched_gm["subtitle_style"] if matched_gm else analysis["subtitle_style"])
+        final_color_preset = color_preset if color_preset is not None else (matched_gm["color_preset"] if matched_gm else analysis["color_preset"])
         final_bgm = bgm_track or analysis["bgm_track"]
+        final_camera = matched_gm["camera_movement"] if matched_gm else "subtle_push"
+        final_transition = matched_gm["transition"] if matched_gm else "fade"
 
         analysis.update({
             "detected_language": final_language,
@@ -203,8 +211,8 @@ class DirectorEngine:
                     duration_seconds=s["duration_seconds"],
                     dialogue=s["dialogue"],
                     visual_prompt=s["visual_prompt"],
-                    camera_movement=s.get("camera_movement", "slow_zoom"),
-                    transition=s.get("transition", "fade"),
+                    camera_movement=s.get("camera_movement") or final_camera,
+                    transition=s.get("transition") or final_transition,
                     color_preset=final_color_preset,
                     crop_mode="cover",
                     subtitle=s.get("subtitle", s["dialogue"]),

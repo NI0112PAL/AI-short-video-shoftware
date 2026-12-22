@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from backend.config import CUSTOM_VOICES_DIR, TEMP_DIR
 from backend.database.db import get_db_connection
+from backend.engines.models_catalog import VOICE_MODELS, get_voice_model
 
 logger = logging.getLogger("voice_engine")
 
@@ -549,10 +550,21 @@ class VoiceEngine:
 
     @classmethod
     def get_installed_voices(cls) -> List[Dict[str, Any]]:
-        """Returns custom voices first followed by all installed system/neural voices."""
+        """Returns custom voices, built-in Voice Models (male/female/child), and system/neural voices."""
         custom = CustomVoiceService.list_custom_voices()
         system = cls.get_system_voices()
-        return custom + system
+        return custom + list(VOICE_MODELS) + system
+
+    @classmethod
+    def _pick_system_voice_by_gender(cls, target_gender: str) -> str:
+        target = (target_gender or "").lower()
+        for v in cls.get_system_voices():
+            if v.get("engine") == "Windows SAPI5":
+                if target == "female" and "female" in str(v.get("gender", "")).lower():
+                    return v["id"]
+                if target == "male" and "male" in str(v.get("gender", "")).lower():
+                    return v["id"]
+        return "default"
 
     @classmethod
     def get_provider_status(cls) -> Dict[str, Any]:
@@ -596,6 +608,21 @@ class VoiceEngine:
         effective_volume = int(volume if volume is not None else 100)
         model_path = None
         chosen_provider = provider_name
+
+        # Resolve built-in Voice Model (model:<key> — Adult Male, Adult Female, Male Child, Female Child)
+        if selected.startswith("model:"):
+            vm = get_voice_model(selected)
+            if vm:
+                effective_rate = vm["rate"] * (effective_rate if abs(effective_rate - 1.0) > 0.02 else 1.0)
+                effective_pitch = vm["pitch"] * (effective_pitch if abs(effective_pitch - 1.0) > 0.02 else 1.0)
+                effective_volume = vm["volume"]
+                pref_edge = vm.get("preferred_edge_voice", "")
+                if pref_edge and cls._providers["edge"].is_available():
+                    chosen_provider = "edge"
+                    selected = pref_edge
+                else:
+                    chosen_provider = "sapi5"
+                    selected = cls._pick_system_voice_by_gender(vm["gender"])
 
         # Resolve custom voice profile (custom:<id>)
         if selected.startswith("custom:"):

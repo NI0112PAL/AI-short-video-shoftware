@@ -1,4 +1,5 @@
 import { Project, Scene, TemplatePreset, Voice, BulkBatch, AudioTrackItem } from "./types";
+import { VOICE_MODELS, getMatchedGraphicsForVoice, getVoiceModelById } from "./modelsCatalog";
 
 const PROJECTS_KEY = "ai_shorts_studio_projects_v1";
 const SCENES_KEY = "ai_shorts_studio_scenes_v1";
@@ -464,6 +465,9 @@ export function localRunDirector(
   const isHi = language === "hi" || /[\u0900-\u097F]/.test(prompt) || /\b(hindi|ayodhya|guruvar|sinhasan)\b/i.test(prompt);
   const finalLang = isHi ? "hi" : language;
 
+  const vm = getVoiceModelById(options?.narrator_voice);
+  const gm = vm ? getMatchedGraphicsForVoice(vm.id) : null;
+
   const project = localCreateProject({
     title: prompt.replace(/\s+/g, " ").trim().slice(0, 46) || "Directed Short",
     topic: prompt,
@@ -472,8 +476,10 @@ export function localRunDirector(
     aspect_ratio: aspect,
     style,
     narrator_voice: options?.narrator_voice || "default",
-    color_preset: "natural_realism",
-    subtitle_style: "boxed_minimal",
+    speech_rate: vm?.rate ?? 1.0,
+    speech_pitch: vm?.pitch ?? 1.0,
+    color_preset: gm?.color_preset || "natural_realism",
+    subtitle_style: gm?.subtitle_style || "boxed_minimal",
     bgm_track: "ambient_cinematic.wav",
     has_subtitles: true,
     has_bgm: true,
@@ -483,7 +489,9 @@ export function localRunDirector(
   const scenes = drafts.map((d) =>
     localCreateScene(project.id, {
       ...d,
-      color_preset: "natural_realism",
+      camera_movement: gm?.camera_movement || d.camera_movement,
+      transition: gm?.transition || d.transition,
+      color_preset: gm?.color_preset || "natural_realism",
       crop_mode: "cover",
       subtitle: d.dialogue,
     })
@@ -562,10 +570,24 @@ export function localDeleteCustomVoice(voiceId: string): void {
 
 export function localGetBrowserVoices(): Voice[] {
   const custom = localListCustomVoices();
+  const builtInModels: Voice[] = VOICE_MODELS.map((m) => ({
+    id: m.id,
+    name: m.name,
+    culture: m.culture,
+    gender: `${m.category_label}`,
+    supports_hindi: m.supports_hindi,
+    engine: m.engine,
+    is_custom: false,
+    rate: m.rate,
+    pitch: m.pitch,
+    volume: m.volume,
+    language: m.language,
+    notes: m.description,
+  }));
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return custom;
+    return [...custom, ...builtInModels];
   }
-  const sys = window.speechSynthesis.getVoices().slice(0, 12).map((v) => ({
+  const sys = window.speechSynthesis.getVoices().slice(0, 10).map((v) => ({
     id: v.name,
     name: v.name,
     culture: v.lang,
@@ -574,7 +596,7 @@ export function localGetBrowserVoices(): Voice[] {
     engine: "Browser Speech",
     is_custom: false,
   }));
-  return [...custom, ...sys];
+  return [...custom, ...builtInModels, ...sys];
 }
 
 // --- Local Bulk Batches ---

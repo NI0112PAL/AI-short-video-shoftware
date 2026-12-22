@@ -18,6 +18,7 @@ import {
   fetchVoices,
 } from "@/lib/api";
 import { TemplatePreset, BulkBatch, Voice } from "@/lib/types";
+import { VOICE_MODELS, getMatchedGraphicsForVoice, getVoiceModelById } from "@/lib/modelsCatalog";
 import {
   Sparkles,
   Wand2,
@@ -381,20 +382,42 @@ export default function GeneratePage() {
 
                   <div>
                     <label className="text-xs font-medium text-studio-300 block mb-1.5">
-                      Narrator Voice
+                      Narrator Voice Model
                     </label>
                     <select
                       value={directorVoice}
                       onChange={(e) => setDirectorVoice(e.target.value)}
-                      className="w-full bg-studio-950/80 border border-studio-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent-purple"
+                      className="w-full bg-studio-950/80 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-accent-purple"
                     >
-                      <option value="default">Auto (Default Voice)</option>
-                      {voices.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.is_custom ? `★ ${v.name}` : `${v.name} (${v.culture})`}
-                        </option>
-                      ))}
+                      <option value="default">Auto (Default Model)</option>
+                      <optgroup label="Adult Male Models">
+                        {VOICE_MODELS.filter((m) => m.category === "male").map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Adult Female Models">
+                        {VOICE_MODELS.filter((m) => m.category === "female").map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Child Models (Male & Female)">
+                        {VOICE_MODELS.filter((m) => m.age_group === "child").map((m) => (
+                          <option key={m.id} value={m.id}>{m.name} [{m.category_label}]</option>
+                        ))}
+                      </optgroup>
+                      {voices.filter((v) => v.is_custom).length > 0 && (
+                        <optgroup label="Your Custom Voices">
+                          {voices.filter((v) => v.is_custom).map((v) => (
+                            <option key={v.id} value={v.id}>★ {v.name}</option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
+                    {getVoiceModelById(directorVoice) && (
+                      <p className="text-[10px] text-accent-cyan mt-1">
+                        Auto-matched Graphics: <strong>{getMatchedGraphicsForVoice(directorVoice).name}</strong>
+                      </p>
+                    )}
                   </div>
                 </div>
 

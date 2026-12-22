@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from backend.config import TEMP_DIR, CUSTOM_VOICES_DIR
 from backend.engines.voice_engine import VoiceEngine, CustomVoiceService
+from backend.engines.models_catalog import VOICE_MODELS, GRAPHICS_MODELS
 from backend.services.project_service import ProjectService
 from backend.services.storage_service import StorageService
 from backend.models.scene import SceneUpdate
@@ -53,21 +54,31 @@ class CustomVoiceUpdateRequest(BaseModel):
 
 @router.get("")
 def list_voices():
-    """Lists all available custom, neural, and installed system voices."""
+    """Lists all available custom voices, built-in male/female/child voice models, graphics models, and system voices."""
     custom_voices = CustomVoiceService.list_custom_voices()
     system_voices = VoiceEngine.get_system_voices()
-    all_voices = custom_voices + system_voices
+    all_voices = custom_voices + list(VOICE_MODELS) + system_voices
     has_hindi = VoiceEngine.has_hindi_support()
     return {
         "voices": all_voices,
+        "voice_models": list(VOICE_MODELS),
+        "graphics_models": list(GRAPHICS_MODELS),
         "custom_voices": custom_voices,
         "providers": VoiceEngine.get_provider_status(),
         "has_hindi_native_support": has_hindi,
         "note": (
-            "Create custom tuned voice presets, upload/record your own narration audio directly per scene, "
-            "or add Piper ONNX models in data/custom_voices/piper_models/. "
-            "True zero-shot voice cloning requires a dedicated GPU worker."
+            "Includes built-in Adult Male, Adult Female, Male Child, and Female Child voice models "
+            "matched automatically with Graphics Models. Create custom presets or record/upload narration per scene."
         )
+    }
+
+
+@router.get("/models")
+def list_voice_and_graphics_models():
+    """Returns built-in voice models (male/female/male_child/female_child) and matched graphics models."""
+    return {
+        "voice_models": list(VOICE_MODELS),
+        "graphics_models": list(GRAPHICS_MODELS)
     }
 
 

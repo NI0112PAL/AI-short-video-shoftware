@@ -1,0 +1,278 @@
+from typing import Dict, Any, List, Optional, Tuple
+
+
+VOICE_MODELS: List[Dict[str, Any]] = [
+    {
+        "id": "model:male_narrator",
+        "model_key": "male_narrator",
+        "name": "Aarav — Deep Male Narrator",
+        "category": "male",
+        "category_label": "Adult Male",
+        "gender": "Male",
+        "age_group": "adult",
+        "language": "hi",
+        "culture": "hi-IN",
+        "rate": 0.96,
+        "pitch": 0.88,
+        "volume": 100,
+        "description": "Deep, authoritative storytelling voice ideal for heritage, mythological, and dramatic shorts.",
+        "matched_graphics_id": "royal_heritage",
+        "preferred_edge_voice": "edge:hi-IN-MadhurNeural",
+        "supports_hindi": True,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:male_energetic",
+        "model_key": "male_energetic",
+        "name": "Rohan — Energetic Male Creator",
+        "category": "male",
+        "category_label": "Adult Male",
+        "gender": "Male",
+        "age_group": "adult",
+        "language": "en",
+        "culture": "en-US",
+        "rate": 1.08,
+        "pitch": 0.97,
+        "volume": 100,
+        "description": "Fast-paced, confident creator voice for product ads, tech tips, and viral reels.",
+        "matched_graphics_id": "dynamic_commercial",
+        "preferred_edge_voice": "edge:en-US-GuyNeural",
+        "supports_hindi": False,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:male_documentary",
+        "model_key": "male_documentary",
+        "name": "Vikram — Calm Male Documentary",
+        "category": "male",
+        "category_label": "Adult Male",
+        "gender": "Male",
+        "age_group": "adult",
+        "language": "en",
+        "culture": "en-US",
+        "rate": 0.94,
+        "pitch": 0.90,
+        "volume": 100,
+        "description": "Grounded, realistic documentary narration for true stories and explainers.",
+        "matched_graphics_id": "natural_realism",
+        "preferred_edge_voice": "edge:en-US-GuyNeural",
+        "supports_hindi": False,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:female_host",
+        "model_key": "female_host",
+        "name": "Ananya — Warm Female Host",
+        "category": "female",
+        "category_label": "Adult Female",
+        "gender": "Female",
+        "age_group": "adult",
+        "language": "hi",
+        "culture": "hi-IN",
+        "rate": 1.00,
+        "pitch": 1.02,
+        "volume": 100,
+        "description": "Warm, polished host voice perfect for beauty, lifestyle, wellness, and brand stories.",
+        "matched_graphics_id": "soft_editorial",
+        "preferred_edge_voice": "edge:hi-IN-SwaraNeural",
+        "supports_hindi": True,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:female_storyteller",
+        "model_key": "female_storyteller",
+        "name": "Meera — Natural Female Storyteller",
+        "category": "female",
+        "category_label": "Adult Female",
+        "gender": "Female",
+        "age_group": "adult",
+        "language": "en",
+        "culture": "en-US",
+        "rate": 0.97,
+        "pitch": 1.00,
+        "volume": 100,
+        "description": "Clear, authentic narration ideal for realistic portraits, journals, and documentaries.",
+        "matched_graphics_id": "natural_realism",
+        "preferred_edge_voice": "edge:en-US-AriaNeural",
+        "supports_hindi": False,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:female_presenter",
+        "model_key": "female_presenter",
+        "name": "Diya — Bright Female Presenter",
+        "category": "female",
+        "category_label": "Adult Female",
+        "gender": "Female",
+        "age_group": "adult",
+        "language": "en",
+        "culture": "en-US",
+        "rate": 1.06,
+        "pitch": 1.06,
+        "volume": 100,
+        "description": "Crisp, upbeat female presenter tuned for e-commerce, tutorials, and quick promos.",
+        "matched_graphics_id": "dynamic_commercial",
+        "preferred_edge_voice": "edge:en-US-AriaNeural",
+        "supports_hindi": False,
+        "engine": "Studio Voice Model",
+        "is_model": True,
+    },
+    {
+        "id": "model:male_child",
+        "model_key": "male_child",
+        "name": "Kabir — Male Child (Boy)",
+        "category": "male_child",
+        "category_label": "Male Child",
+        "gender": "Male",
+        "age_group": "child",
+        "language": "hi",
+        "culture": "hi-IN",
+        "rate": 1.05,
+        "pitch": 1.28,
+        "volume": 100,
+        "description": "Playful, bright boy voice tuned for kids stories, moral tales, and fun learning shorts.",
+        "matched_graphics_id": "bright_storybook",
+        "preferred_edge_voice": "edge:hi-IN-MadhurNeural",
+        "supports_hindi": True,
+        "engine": "Studio Voice Model (Child)",
+        "is_model": True,
+    },
+    {
+        "id": "model:female_child",
+        "model_key": "female_child",
+        "name": "Aarya — Female Child (Girl)",
+        "category": "female_child",
+        "category_label": "Female Child",
+        "gender": "Female",
+        "age_group": "child",
+        "language": "hi",
+        "culture": "hi-IN",
+        "rate": 1.04,
+        "pitch": 1.35,
+        "volume": 100,
+        "description": "Cheerful, gentle girl voice ideal for bedtime stories, rhymes, and educational clips.",
+        "matched_graphics_id": "pastel_wonder",
+        "preferred_edge_voice": "edge:hi-IN-SwaraNeural",
+        "supports_hindi": True,
+        "engine": "Studio Voice Model (Child)",
+        "is_model": True,
+    },
+]
+
+
+GRAPHICS_MODELS: List[Dict[str, Any]] = [
+    {
+        "id": "natural_realism",
+        "name": "Natural Realism (DSLR)",
+        "category": "Realistic",
+        "description": "Authentic camera tone with gentle film texture — keeps real faces and bodies 100% untouched.",
+        "color_preset": "natural_realism",
+        "subtitle_style": "boxed_minimal",
+        "camera_movement": "subtle_push",
+        "transition": "fade",
+        "matched_voice_categories": ["male", "female"],
+        "css_gradient": "linear-gradient(135deg, #10131a 0%, #232a38 55%, #121620 100%)",
+        "slide_palette": [(14, 17, 24), (36, 44, 58), (226, 232, 240)],
+    },
+    {
+        "id": "royal_heritage",
+        "name": "Royal Heritage Cinema",
+        "category": "Heritage / Drama",
+        "description": "Warm crimson and antique gold cinema grading for royal, historical, and mythological stories.",
+        "color_preset": "warm_vintage",
+        "subtitle_style": "classic_cinema",
+        "camera_movement": "subtle_push",
+        "transition": "dissolve",
+        "matched_voice_categories": ["male"],
+        "css_gradient": "linear-gradient(135deg, #1f0e10 0%, #5c2418 55%, #2a140e 100%)",
+        "slide_palette": [(28, 12, 14), (86, 34, 20), (245, 198, 92)],
+    },
+    {
+        "id": "soft_editorial",
+        "name": "Soft Editorial Studio",
+        "category": "Lifestyle",
+        "description": "Clean daylight warmth with refined framing tailored for beauty, wellness, and brand hosts.",
+        "color_preset": "soft_daylight",
+        "subtitle_style": "boxed_minimal",
+        "camera_movement": "subtle_push",
+        "transition": "fade",
+        "matched_voice_categories": ["female"],
+        "css_gradient": "linear-gradient(135deg, #1e1a22 0%, #483a4c 55%, #221c26 100%)",
+        "slide_palette": [(28, 24, 32), (76, 58, 78), (244, 208, 214)],
+    },
+    {
+        "id": "dynamic_commercial",
+        "name": "Dynamic Commercial Pro",
+        "category": "Commercial",
+        "description": "Crisp high-contrast grading with bold captions and snappy transitions for ads and reels.",
+        "color_preset": "cinematic_teal_orange",
+        "subtitle_style": "social_bold",
+        "camera_movement": "slow_zoom",
+        "transition": "wipe",
+        "matched_voice_categories": ["male", "female"],
+        "css_gradient": "linear-gradient(135deg, #0b1824 0%, #164463 55%, #0d1d2a 100%)",
+        "slide_palette": [(11, 22, 34), (24, 70, 96), (56, 189, 248)],
+    },
+    {
+        "id": "bright_storybook",
+        "name": "Bright Kids Storybook",
+        "category": "Kids (Boy)",
+        "description": "Warm sky-blue and golden amber visual style matched specifically to Male Child storytelling.",
+        "color_preset": "soft_daylight",
+        "subtitle_style": "social_bold",
+        "camera_movement": "pan_right",
+        "transition": "slide",
+        "matched_voice_categories": ["male_child"],
+        "css_gradient": "linear-gradient(135deg, #0f2540 0%, #24639e 55%, #173a5e 100%)",
+        "slide_palette": [(16, 40, 70), (38, 108, 168), (251, 191, 36)],
+    },
+    {
+        "id": "pastel_wonder",
+        "name": "Pastel Kids Wonder",
+        "category": "Kids (Girl)",
+        "description": "Gentle rose, lavender, and mint palette matched specifically to Female Child tales and rhymes.",
+        "color_preset": "soft_daylight",
+        "subtitle_style": "boxed_minimal",
+        "camera_movement": "subtle_push",
+        "transition": "fade",
+        "matched_voice_categories": ["female_child"],
+        "css_gradient": "linear-gradient(135deg, #281632 0%, #6d3d78 55%, #341d42 100%)",
+        "slide_palette": [(42, 22, 52), (112, 62, 122), (249, 168, 212)],
+    },
+]
+
+
+VOICE_MODELS_BY_ID: Dict[str, Dict[str, Any]] = {v["id"]: v for v in VOICE_MODELS}
+GRAPHICS_MODELS_BY_ID: Dict[str, Dict[str, Any]] = {g["id"]: g for g in GRAPHICS_MODELS}
+
+
+def get_voice_model(voice_id: str) -> Optional[Dict[str, Any]]:
+    return VOICE_MODELS_BY_ID.get((voice_id or "").strip())
+
+
+def get_graphics_model(graphics_id: str) -> Optional[Dict[str, Any]]:
+    return GRAPHICS_MODELS_BY_ID.get((graphics_id or "").strip())
+
+
+def get_matched_graphics_for_voice(voice_id: str) -> Dict[str, Any]:
+    vm = get_voice_model(voice_id)
+    if vm:
+        gm = get_graphics_model(vm["matched_graphics_id"])
+        if gm:
+            return gm
+    return GRAPHICS_MODELS_BY_ID["natural_realism"]
+
+
+def get_slide_palette_for_graphics(graphics_id: Optional[str]) -> Optional[Tuple[Tuple[int, int, int], Tuple[int, int, int], Tuple[int, int, int]]]:
+    if not graphics_id:
+        return None
+    gm = GRAPHICS_MODELS_BY_ID.get(graphics_id)
+    if gm and "slide_palette" in gm:
+        p = gm["slide_palette"]
+        return (p[0], p[1], p[2])
+    return None

@@ -11,6 +11,7 @@ import {
   previewVoice,
   getCustomVoiceSampleUrl,
 } from "@/lib/api";
+import { VOICE_MODELS, GRAPHICS_MODELS, getGraphicsModelById } from "@/lib/modelsCatalog";
 import {
   Mic,
   Square,
@@ -25,6 +26,7 @@ import {
   AlertTriangle,
   Sparkles,
   FileAudio,
+  Palette,
 } from "lucide-react";
 
 export default function VoicesPage() {
@@ -35,6 +37,7 @@ export default function VoicesPage() {
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [modelFilter, setModelFilter] = useState<"all" | "male" | "female" | "male_child" | "female_child">("all");
 
   // Create form state
   const [mode, setMode] = useState<"preset" | "recording">("preset");
@@ -273,6 +276,148 @@ export default function VoicesPage() {
               </span>
             </div>
           ))}
+        </div>
+
+        {/* Built-in Studio Voice Models Gallery (Adult Male / Adult Female / Male Child / Female Child) */}
+        <div className="studio-glass rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-accent-purple" />
+                Studio Voice Models (8 Built-In)
+              </h3>
+              <p className="text-[11px] text-studio-400 mt-0.5">
+                Adult Male, Adult Female, Male Child (Boy), aur Female Child (Girl) — har model apne matched Graphics Style ke saath paired hai.
+              </p>
+            </div>
+            <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] text-[11px]">
+              {[
+                { key: "all", label: "All (8)" },
+                { key: "male", label: "Adult Male" },
+                { key: "female", label: "Adult Female" },
+                { key: "male_child", label: "Male Child" },
+                { key: "female_child", label: "Female Child" },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setModelFilter(tab.key as any)}
+                  className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+                    modelFilter === tab.key
+                      ? "bg-white text-[#090a0f]"
+                      : "text-studio-400 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {VOICE_MODELS.filter((m) => modelFilter === "all" || m.category === modelFilter).map((m) => {
+              const gm = getGraphicsModelById(m.matched_graphics_id);
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-xl p-4 bg-white/[0.025] border border-white/[0.07] hover:border-white/[0.14] transition-all flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span
+                        className={`text-[9px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border ${
+                          m.category === "male_child"
+                            ? "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                            : m.category === "female_child"
+                            ? "bg-pink-500/15 text-pink-300 border-pink-500/30"
+                            : m.category === "female"
+                            ? "bg-purple-500/15 text-purple-200 border-purple-500/30"
+                            : "bg-indigo-500/15 text-indigo-200 border-indigo-500/30"
+                        }`}
+                      >
+                        {m.category_label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handlePreviewVoice(m.id, 1.0, 1.0, 100)}
+                        disabled={playingId === m.id}
+                        className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-accent-purple text-white flex items-center justify-center transition-colors"
+                        title={`Preview ${m.name}`}
+                      >
+                        {playingId === m.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <h4 className="text-xs font-semibold text-white leading-snug">{m.name}</h4>
+                    <p className="text-[11px] text-studio-400 leading-relaxed mt-1">{m.description}</p>
+                  </div>
+                  <div className="space-y-1.5 pt-2 border-t border-white/[0.06] text-[10px]">
+                    <div className="flex justify-between text-studio-400 tabular-nums">
+                      <span>Pitch {m.pitch.toFixed(2)}x</span>
+                      <span>Rate {m.rate.toFixed(2)}x</span>
+                    </div>
+                    {gm && (
+                      <div className="flex items-center gap-1.5 text-studio-300 truncate">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20"
+                          style={{ background: gm.css_gradient }}
+                        />
+                        <span className="truncate">{gm.name}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Built-in Graphics Models Gallery */}
+        <div className="studio-glass rounded-2xl p-6 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Palette className="w-4 h-4 text-accent-cyan" />
+              Matched Graphics Models (6 Visual Engines)
+            </h3>
+            <p className="text-[11px] text-studio-400 mt-0.5">
+              Smooth visual presets jo automatically matching voice category, color grade, camera motion, aur subtitle style sync karte hain.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {GRAPHICS_MODELS.map((gm) => (
+              <div
+                key={gm.id}
+                className="rounded-xl overflow-hidden bg-white/[0.025] border border-white/[0.07]"
+              >
+                <div
+                  className="h-16 px-4 flex items-end pb-2.5"
+                  style={{ background: gm.css_gradient }}
+                >
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-black/45 text-white border border-white/15">
+                    {gm.category}
+                  </span>
+                </div>
+                <div className="p-3.5 space-y-1.5">
+                  <h4 className="text-xs font-semibold text-white">{gm.name}</h4>
+                  <p className="text-[11px] text-studio-400 leading-relaxed">{gm.description}</p>
+                  <div className="flex flex-wrap gap-1 pt-1 text-[9px] text-studio-300 font-mono">
+                    <span className="bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.06]">
+                      {gm.color_preset}
+                    </span>
+                    <span className="bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.06]">
+                      {gm.camera_movement}
+                    </span>
+                    <span className="bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.06]">
+                      {gm.subtitle_style}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {statusMsg && (

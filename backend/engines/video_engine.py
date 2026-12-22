@@ -6,6 +6,8 @@ from typing import Dict, Any, Optional, Tuple, List
 from PIL import Image, ImageDraw, ImageFont
 import logging
 
+from backend.engines.models_catalog import get_slide_palette_for_graphics
+
 logger = logging.getLogger("video_engine")
 
 COLOR_PRESETS: Dict[str, str] = {
@@ -115,11 +117,12 @@ class VideoEngine:
         scene_num: int,
         width: int = 720,
         height: int = 1280,
-        palette_index: int = 0
+        palette_index: int = 0,
+        graphics_model: Optional[str] = None
     ) -> str:
         """
         Creates a crisp, high-resolution dark-gradient slide using Pillow + TrueType fonts.
-        Used when the user hasn't provided custom media for a scene.
+        Uses the matched Graphics Model palette when provided.
         """
         dest = Path(output_image_path).resolve()
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -130,7 +133,8 @@ class VideoEngine:
             ((22, 10, 26), (72, 22, 58), (244, 114, 182)),    # Neon Magenta
             ((8, 24, 20), (20, 70, 54), (52, 211, 153)),      # Emerald Glow
         ]
-        col_start, col_mid, col_accent = palettes[palette_index % len(palettes)]
+        gm_palette = get_slide_palette_for_graphics(graphics_model)
+        col_start, col_mid, col_accent = gm_palette if gm_palette else palettes[palette_index % len(palettes)]
 
         img = Image.new("RGB", (width, height), color=col_start)
         draw = ImageDraw.Draw(img)
